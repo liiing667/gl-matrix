@@ -294,16 +294,20 @@ export function pow(out, a, b) {
  * @returns {quat} out
  */
 export function slerp(out, a, b, t) {
-  // benchmarks:
-  //    http://jsperf.com/quaternion-slerp-implementations
-  let ax = a[0],
-    ay = a[1],
-    az = a[2],
-    aw = a[3];
-  let bx = b[0],
-    by = b[1],
-    bz = b[2],
-    bw = b[3];
+  let ax = a[0], ay = a[1], az = a[2], aw = a[3];
+  let bx = b[0], by = b[1], bz = b[2], bw = b[3];
+
+  // Normalize both inputs to the canonical hemisphere where w >= 0.
+  // Quaternions q and -q represent the same rotation; this ensures
+  // slerp(q0, q, t) and slerp(q0, -q, t) always traverse the same
+  // geodesic arc.  When w == 0 (180° rotation) fall back to a
+  // lexicographic tiebreaker on (x, y, z).
+  if (aw < 0.0 || (aw === 0.0 && (ax < 0.0 || (ax === 0.0 && (ay < 0.0 || (ay === 0.0 && az < 0.0)))))) {
+    ax = -ax; ay = -ay; az = -az; aw = -aw;
+  }
+  if (bw < 0.0 || (bw === 0.0 && (bx < 0.0 || (bx === 0.0 && (by < 0.0 || (by === 0.0 && bz < 0.0)))))) {
+    bx = -bx; by = -by; bz = -bz; bw = -bw;
+  }
 
   let omega, cosom, sinom, scale0, scale1;
 

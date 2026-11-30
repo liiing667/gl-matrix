@@ -810,3 +810,33 @@ describe("quat", function() {
         it("should not modify quatB", function() { expect(quatB).toBeEqualish([0, 0, 0, 1]); });
     });
 });
+        describe("where b is a negated-equivalent of the expected target", function() {
+            // q and -q represent the same rotation; slerp must produce
+            // the same path regardless of which form is used as input.
+            let qA, qB, qBneg, rPos, rNeg;
+            beforeEach(function() {
+                // 20° and -160° about Y are 180° apart → cosom = 0
+                qA = quat.setAxisAngle(quat.create(), [0, 1, 0], 20 * Math.PI / 180);
+                qB = quat.setAxisAngle(quat.create(), [0, 1, 0], -160 * Math.PI / 180);
+                qBneg = quat.copy(quat.create(), qB);
+                qBneg[0] = -qBneg[0]; qBneg[1] = -qBneg[1];
+                qBneg[2] = -qBneg[2]; qBneg[3] = -qBneg[3];
+                rPos = quat.slerp(quat.create(), qA, qB, 0.5);
+                rNeg = quat.slerp(quat.create(), qA, qBneg, 0.5);
+            });
+            it("should produce the same rotation when b is negated", function() {
+                // Both midpoints must represent the same rotation.
+                // quat.equals uses |dot| >= 1-ε, so it matches q ≈ -q.
+                expect(quat.equals(rPos, rNeg)).toBe(true);
+            });
+            it("should produce the same rotation at t=0.25", function() {
+                let rPos25 = quat.slerp(quat.create(), qA, qB, 0.25);
+                let rNeg25 = quat.slerp(quat.create(), qA, qBneg, 0.25);
+                expect(quat.equals(rPos25, rNeg25)).toBe(true);
+            });
+            it("should produce the same rotation at t=0.75", function() {
+                let rPos75 = quat.slerp(quat.create(), qA, qB, 0.75);
+                let rNeg75 = quat.slerp(quat.create(), qA, qBneg, 0.75);
+                expect(quat.equals(rPos75, rNeg75)).toBe(true);
+            });
+        });
