@@ -1164,6 +1164,16 @@ export function getScaling(out, mat) {
   out[1] = Math.sqrt(m21 * m21 + m22 * m22 + m23 * m23);
   out[2] = Math.sqrt(m31 * m31 + m32 * m32 + m33 * m33);
 
+  // Detect reflection: if the upper-left 3x3 determinant is negative,
+  // the matrix includes a mirror. Negate one scale component so that
+  // getRotation can extract a valid rotation quaternion (det = +1).
+  let det = m11 * (m22 * m33 - m23 * m32) -
+            m12 * (m21 * m33 - m23 * m31) +
+            m13 * (m21 * m32 - m22 * m31);
+  if (det < 0) {
+    out[0] = -out[0];
+  }
+
   return out;
 }
 
@@ -1253,6 +1263,16 @@ export function decompose(out_r, out_t, out_s, mat) {
   out_s[0] = Math.sqrt(m11 * m11 + m12 * m12 + m13 * m13);
   out_s[1] = Math.sqrt(m21 * m21 + m22 * m22 + m23 * m23);
   out_s[2] = Math.sqrt(m31 * m31 + m32 * m32 + m33 * m33);
+
+  // Detect reflection: if the upper-left 3x3 determinant is negative,
+  // the matrix includes a mirror. Negate one scale component so that
+  // the rotation quaternion extraction produces a valid result (det = +1).
+  let det3 = m11 * (m22 * m33 - m23 * m32) -
+             m12 * (m21 * m33 - m23 * m31) +
+             m13 * (m21 * m32 - m22 * m31);
+  if (det3 < 0) {
+    out_s[0] = -out_s[0];
+  }
 
   let is1 = 1 / out_s[0];
   let is2 = 1 / out_s[1];

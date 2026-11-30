@@ -584,6 +584,19 @@ function buildMat4Tests() {
                 it("should return the same scaling factor when created", function() { expect(result).toBeEqualish([5, 6, 7]); });
             });
 
+            describe("from a translation, rotation and scale matrix with mirror", function() {
+                beforeEach(function() {
+                    let q = quat.create();
+                    let t = vec3.fromValues(10, 20, 30);
+                    let s = vec3.fromValues(-2, 1, 0.5);
+                    q = quat.setAxisAngle(q, [0, 0, 1], 25 * Math.PI / 180);
+                    mat4.fromRotationTranslationScale(matA, q, t, s);
+                    result = vec3.fromValues(1, 2, 3);
+                    mat4.getScaling(result, matA);
+                })
+                it("should preserve the negative scale sign", function() { expect(result).toBeEqualish([-2, 1, 0.5]); });
+            });
+
         });
 
         describe("getRotation", function() {
@@ -654,6 +667,38 @@ function buildMat4Tests() {
 
                     expect(outaxis).toBeEqualish(testVec);
                     expect(outangle).toBeEqualish(ang);
+                });
+            });
+
+            describe("from a translation, rotation and scale matrix with mirror", function() {
+                it("should preserve the original rotation when scale has one negative axis", function() {
+                    let q = quat.create();
+                    let t = vec3.fromValues(10, 20, 30);
+                    let s = vec3.fromValues(-2, 1, 0.5);
+                    q = quat.setAxisAngle(q, [0, 0, 1], 25 * Math.PI / 180);
+                    mat4.fromRotationTranslationScale(out, q, t, s);
+
+                    result = quat.fromValues(2, 3, 4, 6);
+                    mat4.getRotation(result, out);
+                    let outaxis = vec3.create();
+                    let outangle = quat.getAxisAngle(outaxis, result);
+
+                    expect(outaxis).toBeEqualish([0, 0, 1]);
+                    expect(outangle).toBeEqualish(25 * Math.PI / 180);
+                });
+
+                it("should return a normalized quaternion", function() {
+                    let q = quat.create();
+                    let t = vec3.fromValues(10, 20, 30);
+                    let s = vec3.fromValues(-2, 1, 0.5);
+                    q = quat.setAxisAngle(q, [0, 0, 1], 25 * Math.PI / 180);
+                    mat4.fromRotationTranslationScale(out, q, t, s);
+
+                    result = quat.fromValues(2, 3, 4, 6);
+                    mat4.getRotation(result, out);
+
+                    let len = Math.sqrt(result[0]*result[0] + result[1]*result[1] + result[2]*result[2] + result[3]*result[3]);
+                    expect(len).toBeEqualish(1.0);
                 });
             });
         });
@@ -749,6 +794,29 @@ function buildMat4Tests() {
                 it("should return the same rotation when created", function() { expect(result).toBeEqualish(inputRot); });
                 it("should return the same scaling factor when created", function() { expect(out_s).toBeEqualish([5, 6, 7]); });
                 it("should return the same translation when created", function() { expect(out_t).toBeEqualish([1, 2, 3]); });
+            });
+
+            describe("from a TRS matrix with mirror scale", function() {
+                it("should round-trip correctly when scale has one negative axis", function() {
+                    let q = quat.create();
+                    let t = vec3.fromValues(10, 20, 30);
+                    let s = vec3.fromValues(-2, 1, 0.5);
+                    q = quat.setAxisAngle(q, [0, 0, 1], 25 * Math.PI / 180);
+
+                    let m = mat4.create();
+                    mat4.fromRotationTranslationScale(m, q, t, s);
+
+                    let dec_r = quat.create();
+                    let dec_t = vec3.create();
+                    let dec_s = vec3.create();
+                    mat4.decompose(dec_r, dec_t, dec_s, m);
+
+                    // Re-compose
+                    let m2 = mat4.create();
+                    mat4.fromRotationTranslationScale(m2, dec_r, dec_t, dec_s);
+
+                    expect(m2).toBeEqualish(m);
+                });
             });
 
         });

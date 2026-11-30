@@ -65,6 +65,59 @@ describe("mat3", function() {
                                                  0,  -0.25, 0]);
                 });
             });
+
+            describe("and mirror scale", function() {
+                beforeEach(function() {
+                    matA = [1, 0, 0, 0,
+                            0, 1, 0, 0,
+                            0, 0, 1, 0,
+                            0, 0, 0, 1];
+                    mat4.rotateZ(matA, matA, 25 * Math.PI / 180);
+                    mat4.scale(matA, matA, [-2, 1, 0.5]);
+
+                    result = mat3.normalFromMat4(out, matA);
+                });
+
+                it("should produce a normal matrix that correctly orients normals outward", function() {
+                    // For a mirror on X with rotation, the normal matrix should have 
+                    // negative [0,0] and [0,1] elements (inverse-transpose of -2*-cos25 etc.)
+                    expect(result).toBeEqualish([-0.453154, -0.211309, 0,
+                                                 -0.422618,  0.906308, 0,
+                                                  0,         0,        2]);
+                });
+            });
+
+            describe("and mirror scale compared to normal scale", function() {
+                it("should produce normals that point outward for both normal and mirror scaling", function() {
+                    // Build model matrix with normal scale
+                    let matNormal = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+                    mat4.rotateZ(matNormal, matNormal, 25 * Math.PI / 180);
+                    mat4.scale(matNormal, matNormal, [2, 1, 0.5]);
+
+                    // Build model matrix with mirror scale
+                    let matMirror = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+                    mat4.rotateZ(matMirror, matMirror, 25 * Math.PI / 180);
+                    mat4.scale(matMirror, matMirror, [-2, 1, 0.5]);
+
+                    let nmNormal = mat3.create();
+                    mat3.normalFromMat4(nmNormal, matNormal);
+                    let nmMirror = mat3.create();
+                    mat3.normalFromMat4(nmMirror, matMirror);
+
+                    // Transform a surface normal that faces +Z
+                    // After rotation by 25°, the geometric normal should still be [0,0,1]
+                    // because the rotation is around Z and the scale doesn't affect Z direction
+                    let N_obj = vec3.fromValues(0, 0, 1);
+                    let Nw_normal = vec3.create();
+                    vec3.transformMat3(Nw_normal, N_obj, nmNormal);
+                    let Nw_mirror = vec3.create();
+                    vec3.transformMat3(Nw_mirror, N_obj, nmMirror);
+
+                    // Both should point in the +Z direction (outward)
+                    expect(Nw_normal[2]).toBeGreaterThan(0);
+                    expect(Nw_mirror[2]).toBeGreaterThan(0);
+                });
+            });
         });
     });
 
