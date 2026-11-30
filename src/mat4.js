@@ -1164,6 +1164,29 @@ export function getScaling(out, mat) {
   out[1] = Math.sqrt(m21 * m21 + m22 * m22 + m23 * m23);
   out[2] = Math.sqrt(m31 * m31 + m32 * m32 + m33 * m33);
 
+  let is1 = 1 / out[0];
+  let is2 = 1 / out[1];
+  let is3 = 1 / out[2];
+
+  let sm11 = m11 * is1;
+  let sm12 = m12 * is1;
+  let sm13 = m13 * is1;
+  let sm21 = m21 * is2;
+  let sm22 = m22 * is2;
+  let sm23 = m23 * is2;
+  let sm31 = m31 * is3;
+  let sm32 = m32 * is3;
+  let sm33 = m33 * is3;
+
+  let det =
+    sm11 * (sm22 * sm33 - sm23 * sm32) -
+    sm12 * (sm21 * sm33 - sm23 * sm31) +
+    sm13 * (sm21 * sm32 - sm22 * sm31);
+
+  if (det < 0) {
+    out[0] = -out[0];
+  }
+
   return out;
 }
 
@@ -1267,6 +1290,18 @@ export function decompose(out_r, out_t, out_s, mat) {
   let sm31 = m31 * is3;
   let sm32 = m32 * is3;
   let sm33 = m33 * is3;
+
+  let det =
+    sm11 * (sm22 * sm33 - sm23 * sm32) -
+    sm12 * (sm21 * sm33 - sm23 * sm31) +
+    sm13 * (sm21 * sm32 - sm22 * sm31);
+
+  if (det < 0) {
+    out_s[0] = -out_s[0];
+    sm11 = -sm11;
+    sm12 = -sm12;
+    sm13 = -sm13;
+  }
 
   let trace = sm11 + sm22 + sm33;
   let S = 0;
